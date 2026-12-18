@@ -40,12 +40,11 @@ describe('acciones de Stock (US-4)', () => {
     expect(await registerStockEntryAction({ menuItemId: bare.id, quantity: 6, unitCost: 3000, prices: { price1: 11000 } })).toMatchObject({ success: true, data: { stock: 6, version: 2 } });
   });
 
-  it('FORBIDDEN: el vendedor no entra a Stock: no ingresa, no lee el historial ni registra mermas (US-16)', async () => {
+  it('FORBIDDEN: el vendedor no lee el historial ni registra mermas (US-16, US-72)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await asUser({ role: 'admin' });
     await registerStockEntryAction({ menuItemId: ITEM.id, quantity: 12, unitCost: 450, providerId: PROVIDER });
     await asUser({ role: 'vendedor' });
-    expect(await registerStockEntryAction({ menuItemId: ITEM.id, quantity: 1 })).toMatchObject({ code: 'FORBIDDEN' });
     expect(await fetchStockEntries(ITEM.id)).toEqual([]);
     expect(await registerStockLossAction({ menuItemId: ITEM.id, quantity: 1, reason: 'x' })).toMatchObject({ code: 'FORBIDDEN' });
   });

@@ -46,31 +46,31 @@ export type StockPanelModel = {
   submitIncrease: (input: PriceIncreaseInput) => Promise<string | null>;
 };
 
-function useStockData(): { loading: boolean; providers: ProviderDef[]; reload: () => Promise<void> } {
+function useStockData(isAdmin: boolean): { loading: boolean; providers: ProviderDef[]; reload: () => Promise<void> } {
   const { isLoaded, setItems } = useMenuStore();
   const [loading, setLoading] = useState(!isLoaded);
   const [providers, setProviders] = useState<ProviderDef[]>([]);
   const reload = async (): Promise<void> => setItems(await fetchMenuItems());
   useEffect(() => {
-    fetchProviders().then(setProviders);
+    if (isAdmin) fetchProviders().then(setProviders);
     if (isLoaded) return setLoading(false);
     fetchMenuItems()
       .then(setItems)
       .finally(() => setLoading(false));
-  }, [isLoaded, setItems]);
+  }, [isAdmin, isLoaded, setItems]);
   return { loading, providers, reload };
 }
 
 export function useStockPanel(): StockPanelModel {
   const allItems = useMenuStore((state) => state.items);
-  const { loading, providers, reload } = useStockData();
-  const { ham, setHam } = useHamPrice();
+  const isAdmin = useAuthStore((state) => state.user?.role) === 'admin';
+  const { loading, providers, reload } = useStockData(isAdmin);
+  const { ham, setHam } = useHamPrice(isAdmin);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<StockCategory | 'todos'>('todos');
   const [stockOrder, setStockOrder] = useState<StockOrder>('categoria');
   const [dialog, setDialog] = useState<StockDialog>(null);
   const [message, setMessage] = useState<Message>(null);
-  const isAdmin = useAuthStore((state) => state.user?.role) === 'admin';
   const activeItems = useMemo(() => allItems.filter((item) => item.isActive), [allItems]);
   const items = useMemo(() => {
     const matching = activeItems.filter((item) => matchesAllWords(stockSearchText(item, isAdmin), search) && (categoryFilter === 'todos' || categoryOf(item) === categoryFilter));

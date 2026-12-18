@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MenuItemDef } from '@/features/menu/domain/menu-item.schema';
-import { parseEntry, parseLoss, parsePricing, pricingValuesOf } from './stock-forms';
+import { parseEntry, parseLoss, parsePricing, parseVendorEntry, pricingValuesOf } from './stock-forms';
 
 const ITEM = '11111111-1111-4111-8111-111111111111';
 const PROVIDER = '22222222-2222-4222-8222-222222222222';
@@ -46,5 +46,11 @@ describe('formularios de Stock', () => {
     expect(parseLoss(ITEM, { quantity: '2', reason: 'Se quemó' })).toEqual({ ok: true, input: { menuItemId: ITEM, quantity: 2, reason: 'Se quemó' } });
     expect(parseLoss(ITEM, { quantity: '0,5', reason: 'Se quemó' })).toEqual({ ok: false, errors: { quantity: 'La cantidad tiene que ser un número entero' } });
     expect(parseLoss(ITEM, { quantity: '', reason: '' })).toEqual({ ok: false, errors: { quantity: 'Ingresá una cantidad', reason: 'Debe especificar un motivo' } });
+  });
+
+  it('el vendedor sólo manda producto y cantidad entera mayor a 0 (US-72)', () => {
+    expect(parseVendorEntry({ menuItemId: ITEM, quantity: '6', unitCost: '999', providerId: PROVIDER, ...NO_PRICES, price1: '5000' })).toEqual({ ok: true, input: { menuItemId: ITEM, quantity: 6 } });
+    expect(parseVendorEntry({ menuItemId: ITEM, quantity: '0', unitCost: '', providerId: '', ...NO_PRICES })).toEqual({ ok: false, errors: { quantity: 'La cantidad debe ser mayor a 0' } });
+    expect(parseVendorEntry({ menuItemId: ITEM, quantity: '1,5', unitCost: '', providerId: '', ...NO_PRICES })).toEqual({ ok: false, errors: { quantity: 'La cantidad tiene que ser un número entero' } });
   });
 });

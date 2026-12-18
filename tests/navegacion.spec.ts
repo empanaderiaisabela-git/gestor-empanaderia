@@ -25,15 +25,21 @@ test.describe('menú y navegación por rol (US-2)', () => {
       await expect(page).toHaveURL(/\/ventas$/);
     });
 
-    test('entra a Stock sólo para mirar: categoría, gusto, cantidad y precio de venta, sin costos, botones ni gustos sin stock (US-31, BUG-23, US-63)', async ({ page }) => {
+    test('entra a Stock con categoría, gusto, stock, precio de venta e Ingresar stock, sin costos, aumento ni acciones de admin (US-31, BUG-23, US-63, US-72)', async ({ page }) => {
       await loginComo(page, 'vendedor');
       await expect(page).toHaveURL(/\/ventas$/);
       await page.goto('/stock');
       await expect(page).toHaveURL(/\/stock$/);
       await page.getByLabel('Filtrar Stock').selectOption('prepizzas');
       await expect(page.getByRole('row').nth(1)).toContainText('Prepizza');
-      await expect(page.getByRole('columnheader')).toHaveText(['Categoría', 'Gusto / bebida', 'Stock', 'Precio de venta']);
-      await expect(page.getByRole('button', { name: 'Ingresar stock' })).toHaveCount(0);
+      await expect(page.getByRole('columnheader')).toHaveText(['Categoría', 'Gusto / bebida', 'Stock', 'Precio de venta', 'Acciones']);
+      await expect(page.getByRole('button').filter({ hasText: 'Ingresar stock' })).toBeVisible();
+      await expect(page.getByRole('row').nth(1).getByTitle('Ingresar stock')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Registrar aumento' })).toHaveCount(0);
+      await expect(page.getByTitle('Registrar pérdida')).toHaveCount(0);
+      await expect(page.getByTitle('Editar stock')).toHaveCount(0);
+      await expect(page.getByTitle('Costo y precio')).toHaveCount(0);
+      await expect(page.getByTitle('Historial de ingresos')).toHaveCount(0);
       await page.getByLabel('Filtrar Stock').selectOption('todos');
       await page.getByPlaceholder('Buscar...', { exact: true }).filter({ visible: true }).fill('Humita');
       await expect(page.getByRole('row', { name: /Humita/ }).first()).toContainText(/1 unidad: \$/);

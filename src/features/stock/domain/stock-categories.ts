@@ -1,3 +1,4 @@
+import { familySourceOf } from '@/features/menu/domain/drink';
 import { GROUPS, hasBase } from '@/features/menu/domain/menu-groups';
 import type { MenuItemDef } from '@/features/menu/domain/menu-item.schema';
 
@@ -32,4 +33,10 @@ export const isPriceOnlyCategory = (category: string): boolean => category === '
 export function categoryOf(item: Categorized): StockCategory {
   if (!item.isBase) return item.group;
   return item.group === 'pizzas' ? 'prepizzas' : 'panes_ciabatta';
+}
+
+export function canVendorRestock(item: MenuItemDef, items: readonly MenuItemDef[]): boolean {
+  if (!hasOwnStock(item)) return false;
+  if (item.isBase || item.price1 !== null) return true;
+  return familySourceOf(item, items) !== null;
 }

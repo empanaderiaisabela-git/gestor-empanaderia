@@ -23,6 +23,7 @@
 - [Actualización 6 · Comanda más limpia](#actualización-6--comanda-más-limpia)
 - [Actualización 7 · Venta con pago pendiente](#actualización-7--venta-con-pago-pendiente)
 - [Actualización 9 · El lápiz pisa el stock](#actualización-9--el-lápiz-pisa-el-stock)
+- [Actualización 12 · Ingreso de stock por vendedor](#actualización-12--ingreso-de-stock-por-vendedor)
 
 ## Convenciones
 
@@ -5442,3 +5443,64 @@ que la versión que use el cliente sea la que se probó.
 - Sin tests nuevos, por decisión del dev (D-9): lo prueba él a mano. Los E2E que usan los textos viejos de los buscadores se actualizaron.
 - Lint y typecheck en verde; `npm run test:coverage` en verde (2026-11-13): 1335 tests unit y de componente, cobertura 96,43 / 90,6. Probado en el dev local: Ventas/Pedidos por pago, pedido y monto ("$3.000"), y Stock por categoría, "Sin stock" y "Sin costo".
 - `npm run verify` verde (2026-11-13): 1335 tests unit y de componente, 149 de integración, cobertura 96,43 / 90,6, mutación 86,05 y build. Los 85 E2E en verde sobre `develop`.
+
+------------------------------------------------------------------------------------------------------------------------
+
+## Actualización 12 · Ingreso de stock por vendedor
+
+------------------------------------------------------------------------------------------------------------------------
+
+**Objetivo**: pedido del cliente del 2026-12-18 (cargado directo al backlog). Los vendedores pueden sumar stock en `/stock` de forma estrictamente aditiva, sin ver costos ni poder restar o modificar configuración.
+
+**Plan**: [`docs/plans/actualizacion-12.md`](docs/plans/actualizacion-12.md), con las decisiones del dev (D-1 a D-8). Sin migración.
+
+### US-72 · El vendedor puede ingresar stock (sólo aditivo)
+
+| Campo        | Valor                                                                   |
+| ------------ | ----------------------------------------------------------------------- |
+| Estado       | En revisión                                                             |
+| Dueño        | Agente                                                                  |
+| Inicio       | 2026-12-18                                                              |
+| Tamaño       | M                                                                       |
+| Depende de   | US-4, US-31, US-63                                                      |
+| Plan         | [`docs/plans/actualizacion-12.md`](docs/plans/actualizacion-12.md)      |
+| Merge        | —                                                                       |
+| Horas reales | —                                                                       |
+
+**Historia**: Como vendedor quiero poder agregar stock a productos ya configurados desde `/stock`, de forma que pueda reponer mercadería entrante sin ver costos para el local ni poder quitar stock a mano.
+
+**Criterios de aceptación**
+
+- [x] **CA-1** · En `/stock`, el vendedor ve el botón "Ingresar stock" y el ícono `+` en cada fila habilitada (y tarjeta mobile), sin columna de costo ni botones de pérdida, lápiz, costo/precio, historial ni aumento (D-4, D-5) · Estimación: 30 min · Completado: 2026-12-18 09:47
+
+- [x] **CA-2** · El modal del vendedor sólo muestra Categoría (categorías con stock propio, sin Pizzas, Ciabattas ni Jamón extra), Gusto/bebida (sólo productos configurados y bases, incluidos los que estén en stock 0) y Cantidad que entra (entero ≥ 1) (D-1, D-2, D-3) · Estimación: 30 min · Completado: 2026-12-18 09:47
+
+- [x] **CA-3** · El servidor valida con `vendorStockEntrySchema` (`strictObject`): permite sumar `quantity >= 1` a productos configurados y bases, conserva costo y mínimo intactos, registra `stock_entries` con el vendedor y `audit_logs`, no devuelve costos y rechaza `0`, negativos, campos extra (`VALIDATION`) y productos sin configurar (`MISSING_COST` / `MISSING_PRICE`) (D-2, D-3, D-5, D-6) · Estimación: 45 min · Completado: 2026-12-18 09:47
+
+- [x] **CA-4** · El vendedor sigue bloqueado (`FORBIDDEN` / vacío) para registrar pérdidas, editar/pisar stock, cambiar costos/precios, registrar aumentos, configurar jamón extra y ver historial de ingresos (D-5) · Estimación: 15 min · Completado: 2026-12-18 09:47
+
+- [x] **CA-5** · Concurrencia (`SELECT … FOR UPDATE`) y E2E (`navegacion.spec.ts` actualizado y `stock-vendedor.spec.ts`) en verde; docs al día (D-7) · Estimación: 30 min · Completado: 2026-12-18 09:47
+
+**Notas**
+
+- Nivel 3: sin migración (Supabase sigue en 34 migraciones).
+- `npm run verify` verde (2026-12-18): 1364 tests unit y de componente (213 archivos), 151 de integración (38 archivos), cobertura 96,38 / 90,8, mutación Stryker 86,38 % (`stock` 89,07 %) y build. Los 16 E2E de navegación y stock (`navegacion`, `stock`, `stock-vendedor`, `stock-editar`, `stock-precios`, `prepizzas`, `aumento`) en verde.
+
+### T-31 · Cierre de la Actualización 12
+
+| Campo        | Valor                                                              |
+| ------------ | ------------------------------------------------------------------ |
+| Estado       | Pendiente                                                          |
+| Dueño        | Agente                                                             |
+| Inicio       | —                                                                  |
+| Tamaño       | S                                                                  |
+| Depende de   | US-72                                                              |
+| Plan         | [`docs/plans/actualizacion-12.md`](docs/plans/actualizacion-12.md) |
+| Merge        | —                                                                  |
+| Horas reales | —                                                                  |
+
+**Historia**: Como dev quiero la Actualización 12 verificada completa con `npm run verify` y E2E e integrada en `develop` con mi OK, de forma que quede lista para producción.
+
+**Criterios de aceptación**
+
+- [ ] **CA-1** · `npm run verify` (lint, tipos, cobertura ≥ 90/85, integración, mutación ≥ 70, build) y E2E en verde; merge squash a `develop` con el OK del dev · Estimación: 30 min · Completado: —

@@ -79,6 +79,19 @@ export function getStockViewColumns(): ColumnDef<MenuItemDef>[] {
   ];
 }
 
+export function VendorStockButton({ item, onEntry, canAdd }: { item: MenuItemDef; onEntry: (item: MenuItemDef) => void; canAdd: boolean }): JSX.Element | null {
+  if (!canAdd) return null;
+  return (
+    <button onClick={() => onEntry(item)} className='p-1.5 rounded-lg transition hover:bg-zinc-100 dark:hover:bg-zinc-800 text-emerald-700 dark:text-emerald-400' title='Ingresar stock'>
+      <PackagePlus className='w-4 h-4' />
+    </button>
+  );
+}
+
+export function getVendorStockColumns(onEntry: (item: MenuItemDef) => void, canAdd: (item: MenuItemDef) => boolean): ColumnDef<MenuItemDef>[] {
+  return [...getStockViewColumns(), { header: 'Acciones', headerClassName: 'w-24 text-right', cellClassName: 'flex gap-1 justify-end', cell: (item) => <VendorStockButton item={item} onEntry={onEntry} canAdd={canAdd(item)} /> }];
+}
+
 export function getStockColumns(actions: StockRowActions): ColumnDef<MenuItemDef>[] {
   const cost: ColumnDef<MenuItemDef> = { header: COST_TERM, cellClassName: 'text-zinc-700 dark:text-zinc-200', cell: (item) => costText(item) };
   return [...getStockViewColumns(), cost, { header: 'Acciones', headerClassName: 'w-36 text-right', cellClassName: 'flex gap-1 justify-end', cell: (item) => <StockButtons item={item} actions={actions} /> }];

@@ -293,7 +293,7 @@ Casos especiales:
 |---|---|
 | Autenticación | Usuario y contraseña (`bcrypt`). Token JWT HS256 de 24 h en la cookie `session` (`httpOnly`, `secure`, `sameSite=lax`). |
 | Fuerza bruta | 5 intentos fallidos por usuario ⇒ bloqueo de 15 minutos. El contador vive en la memoria del proceso: se pierde al reiniciar y no se comparte entre instancias. |
-| Roles | `admin` (todo) y `vendedor` (Ventas/Pedidos, Clientes y Stock sólo para mirar, sin costos; las actions de Stock son sólo del admin). Se aplican dos veces: por ruta en `proxy.ts` y por operación en cada Server Action. |
+| Roles | `admin` (todo) y `vendedor` (Ventas/Pedidos, Clientes y Stock con precio de venta e ingreso estrictamente aditivo en productos ya configurados y bases, sin costos ni acciones de edición/pérdida/historial; US-72). Se aplican dos veces: por ruta en `proxy.ts` y por operación en cada Server Action. |
 | Sesiones viejas | `verifyAuthOrAdmin` vuelve a leer al usuario: si lo desactivaron, la sesión deja de servir aunque el JWT siga vigente. |
 | Entrada | Toda action valida con Zod antes de tocar datos. Objetivo: `z.strictObject`, que rechaza campos de más. |
 | Salida | Las lecturas se parsean con `*RowSchema`. `password_hash` nunca sale del servidor. |

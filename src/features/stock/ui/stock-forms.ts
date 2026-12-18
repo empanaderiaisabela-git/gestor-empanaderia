@@ -3,7 +3,7 @@ import type { MenuItemDef } from '@/features/menu/domain/menu-item.schema';
 import { type HamPriceInput, hamPriceSchema } from '@/features/menu/domain/pizza-extra.schema';
 import { categoryOf } from '@/features/stock/domain/stock-categories';
 import { type PriceIncreaseInput, priceIncreaseSchema } from '@/features/stock/domain/stock-increase';
-import { type StockEntryDef, type StockEntryInput, stockEntrySchema, type StockLossInput, stockLossSchema, type StockOverwriteInput, stockOverwriteSchema, type StockPricingInput, stockPricingSchema } from '@/features/stock/domain/stock.schema';
+import { type StockEntryDef, type StockEntryInput, stockEntrySchema, type StockLossInput, stockLossSchema, type StockOverwriteInput, stockOverwriteSchema, type StockPricingInput, stockPricingSchema, type VendorStockEntryInput, vendorStockEntrySchema } from '@/features/stock/domain/stock.schema';
 
 export type PriceTexts = Record<PriceField, string>;
 export type EntryValues = PriceTexts & { category: string; menuItemId: string; quantity: string; unitCost: string; providerId: string; minStock: string };
@@ -41,6 +41,11 @@ function optionalOf(values: EntryValues): Optional {
 
 export function parseEntry(values: EntryValues): Parsed<StockEntryInput> {
   const result = stockEntrySchema.safeParse({ menuItemId: values.menuItemId, quantity: toNumber(values.quantity), ...optionalOf(values) });
+  return result.success ? { ok: true, input: result.data } : { ok: false, errors: errorsOf(result.error.issues) };
+}
+
+export function parseVendorEntry(values: EntryValues): Parsed<VendorStockEntryInput> {
+  const result = vendorStockEntrySchema.safeParse({ menuItemId: values.menuItemId, quantity: toNumber(values.quantity) });
   return result.success ? { ok: true, input: result.data } : { ok: false, errors: errorsOf(result.error.issues) };
 }
 
