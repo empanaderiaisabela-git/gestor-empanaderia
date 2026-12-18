@@ -1,7 +1,7 @@
 # Prompt inicial: contexto completo de gestor-empanaderia
 
 > **Uso.** Al empezar una sesión nueva de Claude Code: `Leé @docs/initial_prompt.md y seguilo.`
-> Foto del proyecto al **2026-11-13**. Se adapta en cada avance significativo
+> Foto del proyecto al **2026-12-18**. Se adapta en cada avance significativo
 > ([criterios](how-to-document.md#mantener-al-día-docsinitial_promptmd)). Si algo de acá contradice a
 > [`AGENTS.md`](../AGENTS.md) o a los docs que enlaza, **ganan ellos**: avisale al dev que este archivo quedó
 > desactualizado.
@@ -27,7 +27,7 @@ Sistema de **gestión de stock y punto de venta + catálogo web** para la rotise
 | Cara | Rutas | Quién |
 |---|---|---|
 | Catálogo público | `/home`, `/product/[id]` | Clientes del local, sin login. Consultan por WhatsApp o Instagram; no hay pedidos online. **Por ahora no se publica**: sólo se despliega el gestor y el catálogo queda en el código. |
-| Panel de gestión | `/` (Estadísticas), `/gastos`, `/ventas` (Ventas/Pedidos: historial, comprobante y anulación), `/ventas/nueva` (tablero de pedidos y cobro), `/envios`, `/promociones`, `/stock`, `/alta-de-productos`, `/tarjetas`, `/clientes`, `/proveedores`, `/usuarios`, `/logs` (Auditoría) | `admin`: todo. `vendedor`: Ventas/Pedidos, Clientes y Stock sólo para mirar (con el precio de venta y sin costos, US-63), y entra a Ventas/Pedidos. El menú y `proxy.ts` salen de `src/config/navigation.ts` (US-2). |
+| Panel de gestión | `/` (Estadísticas), `/gastos`, `/ventas` (Ventas/Pedidos: historial, comprobante y anulación), `/ventas/nueva` (tablero de pedidos y cobro), `/envios`, `/promociones`, `/stock`, `/alta-de-productos`, `/tarjetas`, `/clientes`, `/proveedores`, `/usuarios`, `/logs` (Auditoría) | `admin`: todo. `vendedor`: Ventas/Pedidos, Clientes y Stock con precio de venta e ingreso sólo aditivo (sin costos ni acciones de admin, US-63, US-72), y entra a Ventas/Pedidos. El menú y `proxy.ts` salen de `src/config/navigation.ts` (US-2). |
 
 Funciones que ya existen (Sprints 1 a 4):
 - Alta de gustos y bebidas por grupo fijo: sólo grupo y nombre, con fotos y visibilidad en el catálogo (US-17). Ya
@@ -35,8 +35,9 @@ Funciones que ya existen (Sprints 1 a 4):
 - Stock, con todo para el admin: ingresos (primero la categoría, después el gusto) con costo, precio de venta por
   gusto y proveedor, "Costo y precio" de cada gusto con una casilla para copiarlo a todo el grupo, pérdidas (mermas)
   e historial (US-16 a US-18, US-28). Pizzas y Ciabattas no se stockean por gusto: se cuentan las bases Prepizza y
-  Pan de ciabatta, y cada pizza o ciabatta vendida descuenta una (US-29). El vendedor ve Stock sólo para mirar,
-  con el precio de venta y sin costos (US-31, US-63).
+  Pan de ciabatta, y cada pizza o ciabatta vendida descuenta una (US-29). El vendedor ve Stock con precio de venta y
+  puede ingresar stock de forma sólo aditiva en productos configurados y bases, sin ver costos ni acciones de admin
+  (US-31, US-63, US-72).
 - Tablero de pedidos con colores e íconos de lucide por grupo (US-20), sólo con los gustos con stock (US-19), el pedido en un carrito desplegable (US-24), "Quitar uno" en cada línea (US-22), surtidas ("Agregar uno" / "Completar") y pizzas mitad y mitad.
 - Cobro con efectivo, transferencia, débito o crédito (hasta 2 medios) y descuentos, con precios recalculados en el
   servidor. Historial en Ventas/Pedidos, comprobante imprimible y anulación con reposición de stock.
@@ -205,6 +206,9 @@ Hacer preguntas de más es mejor que inventar.
   grilla encuentra por cualquier columna que se ve, salvo las fechas (US-71): todas las palabras, en cualquier orden, y
   `matchesAllWords` ignora "$" y "." ("12500" encuentra "$12.500"). Auditoría sigue buscando en el servidor. Sin
   migración.
+- **Actualización 12** (2026-12-18, plan en [`actualizacion-12.md`](plans/actualizacion-12.md)): el vendedor puede
+  ingresar stock de forma estrictamente aditiva (`cantidad >= 1`) sobre productos ya configurados y bases (*Prepizza* y
+  *Pan de ciabatta*), sin ver ni enviar costos, precios, mínimo ni proveedor (US-72). Sin migración.
 - **Actualización 3** (2026-11-05, plan en [`actualizacion-3.md`](plans/actualizacion-3.md)): los renglones del mismo
   gusto van en un solo ítem del carrito (US-64), y cada venta imprime su comanda de 57 mm desde Ventas/Pedidos, con un
   número de pedido correlativo (US-65, migración **0033**: `sales.order_number`). Supabase está en **34** (la migró el dev
@@ -235,7 +239,7 @@ Hacer preguntas de más es mejor que inventar.
     `src/lib/errors`.
 - Features del dominio, cada uno con su README en `docs/features/`:
   - `menu` (US-3, T-12, ADR 0005): gustos y bebidas por grupo fijo, precios, fotos y catálogo público.
-  - `stock` (US-4, US-16 a US-18): ingresos con costo y precio, mermas e historial por gusto; sólo admin.
+  - `stock` (US-4, US-16 a US-18, US-72): ingresos con costo y precio (admin), ingreso sólo aditivo en productos configurados y bases (vendedor), mermas e historial por gusto (sólo admin).
   - `order` (US-5 a US-7, US-9, US-11 y US-15): tablero, promos, cobro con crédito en cuotas, historial,
     comprobante y anulación.
   - `promotion` (US-8): promociones con precio de venta a mano.

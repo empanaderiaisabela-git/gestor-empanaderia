@@ -20,6 +20,7 @@ type StockEntryFieldsProps = {
   categories?: readonly StockCategory[];
   ham?: HamPriceDef;
   editing?: { withProvider: boolean };
+  vendorOnly?: boolean;
 };
 
 const itemOf = ({ items, values }: StockEntryFieldsProps): MenuItemDef | null => items.find((candidate) => candidate.id === values.menuItemId) ?? null;
@@ -49,7 +50,7 @@ function EditedItem(props: StockEntryFieldsProps): JSX.Element | null {
 }
 
 export function StockEntryFields(props: StockEntryFieldsProps): JSX.Element {
-  const { values, errors, items, onChange, categories, ham, editing } = props;
+  const { values, errors, items, onChange, categories, ham, editing, vendorOnly } = props;
   if (values.category === HAM_CATEGORY) {
     return (
       <div className='space-y-4'>
@@ -66,7 +67,7 @@ export function StockEntryFields(props: StockEntryFieldsProps): JSX.Element {
           <input inputMode='numeric' value={values.quantity} onChange={(event) => onChange({ ...values, quantity: event.target.value })} placeholder='Ej: 24' className={inputClass(Boolean(errors.quantity ?? errors.stock))} />
         </FormField>
       )}
-      <CostFields {...props} />
+      {!vendorOnly && <CostFields {...props} />}
     </div>
   );
 }

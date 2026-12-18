@@ -17,6 +17,12 @@ export const stockEntrySchema = z.strictObject({
 });
 export type StockEntryInput = z.infer<typeof stockEntrySchema>;
 
+export const vendorStockEntrySchema = z.strictObject({
+  menuItemId,
+  quantity: z.number('Ingresá una cantidad').int('La cantidad tiene que ser un número entero').positive('La cantidad debe ser mayor a 0').max(MAX_QUANTITY, 'La cantidad es demasiado grande'),
+});
+export type VendorStockEntryInput = z.infer<typeof vendorStockEntrySchema>;
+
 const version = z.number().int().min(1);
 
 export const stockOverwriteSchema = stockEntrySchema.omit({ quantity: true }).extend({

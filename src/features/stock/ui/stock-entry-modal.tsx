@@ -4,9 +4,9 @@ import { PackagePlus } from 'lucide-react';
 import { type FormEvent, type JSX, useEffect, useState } from 'react';
 import { ErrorAlert } from '@/components/ui/alert';
 import { ResponsiveModal } from '@/components/ui/responsive-modal';
-import { categoryOf, HAM_CATEGORY, isPriceOnlyCategory } from '@/features/stock/domain/stock-categories';
+import { canVendorRestock, categoryOf, HAM_CATEGORY, isPriceOnlyCategory, STOCKED_CATEGORIES } from '@/features/stock/domain/stock-categories';
 import { StockEntryFields } from './stock-entry-fields';
-import { type EntryValues, type FormErrors, type Parsed, parseEntry, parseHamPrice, parsePricing, textOf } from './stock-forms';
+import { type EntryValues, type FormErrors, type Parsed, parseEntry, parseHamPrice, parsePricing, parseVendorEntry, textOf } from './stock-forms';
 import { useFamilyProvider } from './use-family-provider';
 import type { StockPanelModel } from './use-stock-panel';
 
@@ -24,7 +24,7 @@ export async function run<T>(parsed: Parsed<T>, send: (input: T) => Promise<stri
 
 const blank = (category: string, menuItemId: string, minStock = ''): EntryValues => ({ category, menuItemId, quantity: '', unitCost: '', providerId: '', minStock, price1: '', price3: '', price6: '', price12: '' });
 
-export function StockEntryModal({ model }: { model: StockPanelModel }): JSX.Element {
+export function StockEntryModal({ model, isAdmin = true }: { model: StockPanelModel; isAdmin?: boolean }): JSX.Element {
   const isOpen = model.dialog?.kind === 'entry';
   const preselectedItem = model.dialog?.item ?? null;
   const preselected = preselectedItem?.id ?? '';
@@ -42,12 +42,14 @@ export function StockEntryModal({ model }: { model: StockPanelModel }): JSX.Elem
     setServerError(null);
   }, [isOpen, preselected, preselectedCategory, preselectedMin]);
 
-  useFamilyProvider({ items: model.activeItems, menuItemId: values.menuItemId, setValues, enabled: isOpen });
-  const priceOnly = isPriceOnlyCategory(values.category);
-  const isHam = values.category === HAM_CATEGORY;
+  useFamilyProvider({ items: model.activeItems, menuItemId: values.menuItemId, setValues, enabled: isOpen && isAdmin });
+  const items = isAdmin ? model.activeItems : model.activeItems.filter((item) => canVendorRestock(item, model.activeItems));
+  const priceOnly = isAdmin && isPriceOnlyCategory(values.category);
+  const isHam = isAdmin && values.category === HAM_CATEGORY;
   const setters = { setErrors, setServerError, setPending };
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
+    if (!isAdmin) return run(parseVendorEntry(values), model.submitEntry, setters);
     if (isHam) return run(parseHamPrice(values.price1, model.ham.version), model.submitHamPrice, setters);
     if (!priceOnly) return run(parseEntry(values), model.submitEntry, setters);
     const item = model.activeItems.find((candidate) => candidate.id === values.menuItemId);
@@ -57,7 +59,7 @@ export function StockEntryModal({ model }: { model: StockPanelModel }): JSX.Elem
   return (
     <ResponsiveModal isOpen={isOpen} onClose={() => model.setDialog(null)} title='Ingresar stock' icon={<PackagePlus className='w-5 h-5 text-brand-500' />} width='md' onSubmit={submit} submitLabel={priceOnly || isHam ? 'Guardar' : 'Ingresar'} isPending={pending}>
       <ErrorAlert error={serverError} />
-      <StockEntryFields values={values} errors={errors} items={model.activeItems} providers={model.providers} onChange={setValues} ham={model.ham} />
+      <StockEntryFields values={values} errors={errors} items={items} providers={model.providers} onChange={setValues} categories={isAdmin ? undefined : STOCKED_CATEGORIES} ham={isAdmin ? model.ham : undefined} vendorOnly={!isAdmin} />
     </ResponsiveModal>
   );
 }

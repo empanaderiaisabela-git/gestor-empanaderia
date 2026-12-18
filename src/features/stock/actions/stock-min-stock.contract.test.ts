@@ -30,10 +30,10 @@ describe('stock mínimo por la acción de ingresar stock (US-45 CA-2)', () => {
     expect(fakeStock.state.items[0]).toMatchObject({ stock: '10.0', minStock: null });
   });
 
-  it('FORBIDDEN: el vendedor no carga mínimos', async () => {
+  it('VALIDATION: el vendedor no carga mínimos (US-72)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await asUser({ role: 'vendedor' });
-    expect(await registerStockEntryAction({ menuItemId: ITEM.id, quantity: 1, minStock: 5 })).toMatchObject({ code: 'FORBIDDEN' });
+    expect(await registerStockEntryAction({ menuItemId: ITEM.id, quantity: 1, minStock: 5 })).toMatchObject({ code: 'VALIDATION' });
   });
 
   it('cualquier mínimo devuelve un ActionResult y nunca lanza (fuzz)', async () => {

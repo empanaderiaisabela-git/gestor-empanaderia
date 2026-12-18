@@ -1,7 +1,7 @@
 # Feature: stock (ingresos y mermas)
 
 - **US relacionadas**: US-4 (Stock), US-17 (precios al ingresar), US-28 (todos los precios en Stock, "Costo y
-  precio") y US-29 (prepizzas y panes de ciabatta). Sobre el catálogo de `menu` (US-3). Lo descuentan las ventas desde US-6.
+  precio"), US-29 (prepizzas y panes de ciabatta) y US-72 (el vendedor ingresa stock, sólo aditivo). Sobre el catálogo de `menu` (US-3). Lo descuentan las ventas desde US-6.
 - **Código**: `src/features/stock/` (domain, repository, services, actions, ui, testing). Las tablas están en
   `src/lib/db/stock-schema.ts` y la pantalla en `src/app/(main)/stock/`.
 
@@ -74,8 +74,13 @@ Muestra el stock de cada gusto y bebida activos, agrupados por grupo, y permite:
   precio de venta. Al menos uno, de más de 0 a 500 (P-1). Sube costo y todos los precios de lo tildado al centavo,
   sin redondeo ($2.750 + 10 % = $3.025). Lo nulo queda nulo (P-2), y una bebida arrastra su familia
   (`services/stock-increase.ts`). Audita `ACTUALIZAR` / `MENU_ITEM` por producto, con antes y después.
-- **Stock es sólo del administrador** (dev, 2026-10-26, US-16): el vendedor no ve la sección ni puede ingresar
-  stock, registrar mermas o leer el historial.
+- **Ingreso de stock por vendedor (US-72)**: el vendedor puede ingresar stock de forma estrictamente aditiva
+  (`cantidad >= 1` y `<= 100.000`) sobre productos ya configurados (aunque su stock haya llegado a `0`) y sobre las
+  bases (*Prepizza* y *Pan de ciabatta*), sólo con Categoría, Gusto/bebida y Cantidad que entra. No ve ni envía costo,
+  precios, stock mínimo ni proveedor; los gustos sin costo o precio no se habilitan y el servidor responde
+  `MISSING_COST` / `MISSING_PRICE`. Conserva el costo y el mínimo actuales, registra `stock_entries` con `userId` del
+  vendedor y `providerId: null`, y audita `CREAR` / `STOCK_ENTRY`. Todas las demás acciones (mermas, lápiz, costo y
+  precio, aumento, jamón extra e historial) siguen siendo exclusivas del admin.
 - Cada movimiento sube la `version` del gusto: si alguien lo estaba editando en Alta de productos, recibe
   `STALE_VERSION` y la lista se vuelve a leer sola (US-38).
 
@@ -83,8 +88,8 @@ Muestra el stock de cada gusto y bebida activos, agrupados por grupo, y permite:
 
 | Acción | admin | vendedor | público (sin sesión) |
 |---|---|---|---|
-| Ver `/stock` | Sí | Sólo para mirar: categoría, gusto, stock y precio de venta, sin costo ni botones (US-31, US-63) | No |
-| Ingresar stock, con costo y proveedor | Sí | No (`FORBIDDEN`) | No |
+| Ver `/stock` | Sí | Categoría, gusto, stock, precio de venta y botón `+` "Ingresar stock" (en productos configurados y bases), sin costo ni acciones de admin (US-31, US-63, US-72) | No |
+| Ingresar stock | Sí (`stockEntrySchema`: cantidad `>= 0`, costo, precios, mínimo y proveedor) | Sólo aditivo (`vendorStockEntrySchema`: producto + cantidad entera `>= 1` en productos ya configurados y bases, US-72) | No (`UNAUTHENTICATED`) |
 | Costo y precio (y aplicarlo a todo el grupo) | Sí | No (`FORBIDDEN`) | No (`UNAUTHENTICATED`) |
 | Registrar una merma | Sí | No (`FORBIDDEN`) | No |
 | Ver el historial, con costo y proveedor | Sí | No (lista vacía) | No |
@@ -93,7 +98,7 @@ Muestra el stock de cada gusto y bebida activos, agrupados por grupo, y permite:
 
 | Action | Acceso | Entrada (schema) | Respuesta |
 |---|---|---|---|
-| `registerStockEntryAction(input)` | admin | `stockEntrySchema` | `ActionResult<{ menuItemId, stock, version }>` |
+| `registerStockEntryAction(input)` | admin y vendedor | `stockEntrySchema` (admin) / `vendorStockEntrySchema` (vendedor) | `ActionResult<{ menuItemId, stock, version }>` |
 | `registerStockLossAction(input)` | admin | `stockLossSchema` | `ActionResult<{ menuItemId, stock, version }>` |
 | `setStockPricingAction(input)` | admin | `stockPricingSchema`: `{ menuItemId, version, unitCost, prices, applyToGroup }` (`strictObject`); los precios se validan contra el grupo con `priceIssues` | `ActionResult<MenuItemDef>` (validada con `menuItemRowSchema`) |
 | `overwriteStockAction(input)` | admin | `stockOverwriteSchema`: `{ menuItemId, itemVersion, stock, unitCost?, prices?, providerId?, minStock?, entry: { id, version } \| null }` (`strictObject`) | `ActionResult<{ menuItemId, stock, version }>` |
@@ -129,7 +134,8 @@ La grilla lee los gustos con `fetchMenuItems` del feature `menu`. La tabla (desd
 | Acción inválida | code | Mensaje | Test |
 |---|---|---|---|
 | Sin sesión | `UNAUTHENTICATED` | No autorizado (Token faltante) | `actions/stock-actions.contract.test.ts` |
-| El vendedor ingresa stock o registra una merma (US-16) | `FORBIDDEN` | Solo los administradores pueden realizar esta acción | `stock-actions.contract.test.ts` |
+| El vendedor registra una merma (US-16, US-72) | `FORBIDDEN` | Solo los administradores pueden realizar esta acción | `stock-actions.contract.test.ts`, `vendor-stock-entry.contract.test.ts` |
+| Vendedor envía cantidad `0`, negativa, decimal, > 100.000, campos de admin (`unitCost`, `prices`, `providerId`, `minStock`) o gusto de Pizzas/Ciabattas (US-72) | `VALIDATION` | Los datos proporcionados no son válidos. | `domain/vendor-stock-entry.schema.test.ts`, `actions/vendor-stock-entry.contract.test.ts` |
 | Cantidad negativa o con decimales; merma de 0 o con decimales (desde US-29); motivo vacío | `VALIDATION` | Los datos proporcionados no son válidos. | `stock-actions.contract.test.ts`, `domain/stock.schema.test.ts` |
 | Stock mínimo de 0, con decimales o mayor a 100.000 (US-45) | `VALIDATION` | Los datos proporcionados no son válidos. | `actions/stock-min-stock.contract.test.ts`, `domain/stock.schema.test.ts` |
 | Ingreso o pérdida de un gusto de Pizzas o Ciabattas (US-29) | `VALIDATION` | Los datos proporcionados no son válidos. | `stock-actions.contract.test.ts`, `services/stock-bases.test.ts` |
@@ -174,14 +180,14 @@ La grilla lee los gustos con `fetchMenuItems` del feature `menu`. La tabla (desd
 
 ## Tests
 
-- Unit: `domain/stock.schema.test.ts` (con fuzz), `services/stock.service.test.ts`, `services/stock-pricing.test.ts`,
+- Unit: `domain/stock.schema.test.ts` (con fuzz), `domain/vendor-stock-entry.schema.test.ts` (con fuzz, US-72), `domain/stock-categories.test.ts`, `services/stock.service.test.ts`, `services/stock-pricing.test.ts`,
   `services/stock-bases.test.ts` (US-29) y `ui/stock-forms.test.ts`.
-- Contrato y fuzz: `actions/stock-actions.contract.test.ts` y `actions/stock-pricing.contract.test.ts`.
+- Contrato y fuzz: `actions/stock-actions.contract.test.ts`, `actions/vendor-stock-entry.contract.test.ts` (US-72) y `actions/stock-pricing.contract.test.ts`.
 - Repositorio: `testing/stock-repository.behavior.ts`, contra el fake y contra Drizzle.
 - Integración: `services/stock.service.int.test.ts` (5 ingresos y 2 mermas simultáneos; "aplicar a todos" en una
-  transacción; ingreso y pérdida de una prepizza con costo 0), `src/lib/db/precios-por-gusto.migration.int.test.ts` (la
+  transacción; ingreso y pérdida de una prepizza con costo 0), `services/stock-vendor.int.test.ts` (US-72), `src/lib/db/precios-por-gusto.migration.int.test.ts` (la
   migración copia el precio de grupo a cada gusto), `src/lib/db/prepizzas-y-panes.migration.int.test.ts` (US-29) y
   `src/lib/db/menu-schema.checks.int.test.ts` (los checks de las bases).
-- Componente: `ui/*.test.tsx`.
-- E2E: `tests/stock.spec.ts`, `tests/stock-editar.spec.ts` (US-70), `tests/stock-precios.spec.ts` (también el "aumento de la docena" con la casilla y la
+- Componente: `ui/*.test.tsx` (incluye `ui/stock-vendor.test.tsx`).
+- E2E: `tests/stock.spec.ts`, `tests/stock-vendedor.spec.ts` (US-72), `tests/stock-editar.spec.ts` (US-70), `tests/stock-precios.spec.ts` (también el "aumento de la docena" con la casilla y la
   ciabatta con "Costo y precio") y `tests/prepizzas.spec.ts` (US-29).
