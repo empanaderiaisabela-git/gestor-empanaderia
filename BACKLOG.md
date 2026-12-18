@@ -5458,13 +5458,13 @@ que la versión que use el cliente sea la que se probó.
 
 | Campo        | Valor                                                                   |
 | ------------ | ----------------------------------------------------------------------- |
-| Estado       | En revisión                                                             |
+| Estado       | Hecho                                                                   |
 | Dueño        | Agente                                                                  |
 | Inicio       | 2026-12-18                                                              |
 | Tamaño       | M                                                                       |
 | Depende de   | US-4, US-31, US-63                                                      |
 | Plan         | [`docs/plans/actualizacion-12.md`](docs/plans/actualizacion-12.md)      |
-| Merge        | —                                                                       |
+| Merge        | `f15cf0c`                                                               |
 | Horas reales | —                                                                       |
 
 **Historia**: Como vendedor quiero poder agregar stock a productos ya configurados desde `/stock`, de forma que pueda reponer mercadería entrante sin ver costos para el local ni poder quitar stock a mano.
@@ -5490,17 +5490,17 @@ que la versión que use el cliente sea la que se probó.
 
 | Campo        | Valor                                                              |
 | ------------ | ------------------------------------------------------------------ |
-| Estado       | Pendiente                                                          |
+| Estado       | Hecho                                                              |
 | Dueño        | Agente                                                             |
-| Inicio       | —                                                                  |
+| Inicio       | 2026-12-18                                                         |
 | Tamaño       | S                                                                  |
 | Depende de   | US-72                                                              |
 | Plan         | [`docs/plans/actualizacion-12.md`](docs/plans/actualizacion-12.md) |
-| Merge        | —                                                                  |
+| Merge        | `f15cf0c`                                                          |
 | Horas reales | —                                                                  |
 
 **Historia**: Como dev quiero la Actualización 12 verificada completa con `npm run verify` y E2E e integrada en `develop` con mi OK, de forma que quede lista para producción.
 
 **Criterios de aceptación**
 
-- [ ] **CA-1** · `npm run verify` (lint, tipos, cobertura ≥ 90/85, integración, mutación ≥ 70, build) y E2E en verde; merge squash a `develop` con el OK del dev · Estimación: 30 min · Completado: —
+- [x] **CA-1** · `npm run verify` (lint, tipos, cobertura ≥ 90/85, integración, mutación ≥ 70, build) y E2E en verde; merge squash a `develop` y release a `main` (`actualizacion-12`) con el OK del dev · Estimación: 30 min · Completado: 2026-12-18 10:15
